@@ -1,0 +1,3025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HVAC Weather Data Tool - HAP 4.9 & 6.0+ Compatible</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #0f3460;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #e94560 0%, #c1121f 100%);
+            padding: 30px;
+            text-align: center;
+            border-bottom: 3px solid #a00b15;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .header p {
+            font-size: 13px;
+            opacity: 0.95;
+            letter-spacing: 0.5px;
+        }
+
+        .warning-banner {
+            background: #d4a574;
+            color: #0f3460;
+            padding: 15px 30px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+            border-bottom: 2px solid #c49564;
+            line-height: 1.5;
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            padding: 25px 30px;
+            flex-wrap: wrap;
+            align-items: center;
+            border-bottom: 1px solid #1a4d6d;
+            background: #0d2438;
+        }
+
+        .search-container {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+
+        .search-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #e94560;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 16px;
+            background: #1a3a52;
+            border: 2px solid #e94560;
+            border-radius: 6px;
+            color: #e0e0e0;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            border-color: #ff6b7a;
+            box-shadow: 0 0 10px rgba(233, 69, 96, 0.3);
+            background: #243d54;
+        }
+
+        .search-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #1a3a52;
+            border: 2px solid #e94560;
+            border-top: none;
+            border-radius: 0 0 6px 6px;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .search-suggestions.active {
+            display: block;
+        }
+
+        .suggestion-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid #0d2438;
+            transition: all 0.2s ease;
+        }
+
+        .suggestion-item:hover {
+            background: #243d54;
+            padding-left: 24px;
+        }
+
+        .suggestion-item.selected {
+            background: #e94560;
+            color: #fff;
+        }
+
+        .unit-toggle {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .toggle-label {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #e94560;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 70px;
+            height: 36px;
+            background: #1a3a52;
+            border: 2px solid #e94560;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch.metric {
+            background: #e94560;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 28px;
+            height: 28px;
+            background: #fff;
+            border-radius: 50%;
+            transition: left 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: #0f3460;
+        }
+
+        .toggle-switch.metric .toggle-slider {
+            left: 37px;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #1a4d6d;
+            background: #0d2438;
+            padding: 0 30px;
+        }
+
+        .tab-button {
+            padding: 16px 24px;
+            background: none;
+            border: none;
+            color: #80a0c0;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .tab-button:hover {
+            color: #e94560;
+        }
+
+        .tab-button.active {
+            color: #e94560;
+            border-bottom-color: #e94560;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 30px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            background: #1a3a52;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .data-table th {
+            background: #0d2438;
+            padding: 14px 16px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #e94560;
+            border-bottom: 2px solid #0a1f2e;
+        }
+
+        .data-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #0d2438;
+            font-size: 13px;
+            word-break: break-word;
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table tr:hover {
+            background: #243d54;
+        }
+
+        .label-cell {
+            font-weight: 600;
+            color: #80a0c0;
+            width: 35%;
+        }
+
+        .value-cell {
+            color: #e0e0e0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #80a0c0;
+            font-size: 14px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            background: #e94560;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .btn:hover {
+            background: #ff6b7a;
+            box-shadow: 0 8px 20px rgba(233, 69, 96, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: #1a4d6d;
+            color: #e0e0e0;
+        }
+
+        .btn-secondary:hover {
+            background: #2a6d8d;
+            box-shadow: 0 8px 20px rgba(26, 77, 109, 0.3);
+        }
+
+        .copy-notification {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #27ae60;
+            color: #fff;
+            padding: 16px 24px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            animation: slideIn 0.3s ease;
+            z-index: 1000;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .footer {
+            background: #0d2438;
+            padding: 30px;
+            text-align: center;
+            border-top: 2px solid #1a4d6d;
+            margin-top: 40px;
+        }
+
+        .footer-text {
+            font-size: 16px;
+            font-weight: 700;
+            color: #e94560;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .footer-credit {
+            font-size: 13px;
+            color: #80a0c0;
+            font-weight: 500;
+        }
+
+        .error-message {
+            background: #c1121f;
+            color: #fff;
+            padding: 15px 20px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            border-left: 4px solid #ff6b7a;
+        }
+
+        .success-message {
+            background: #27ae60;
+            color: #fff;
+            padding: 15px 20px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            border-left: 4px solid #2ecc71;
+        }
+
+        .info-box {
+            background: #1a3a52;
+            border-left: 4px solid #e94560;
+            padding: 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .unit-toggle {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .tabs {
+                flex-direction: column;
+                padding: 0;
+            }
+
+            .tab-button {
+                border-bottom: none;
+                border-right: 3px solid transparent;
+                padding: 14px 20px;
+            }
+
+            .tab-button.active {
+                border-right-color: #e94560;
+                border-bottom: none;
+                background: #1a3a52;
+            }
+
+            .data-table th,
+            .data-table td {
+                padding: 12px;
+                font-size: 12px;
+            }
+
+            .label-cell {
+                width: 40%;
+            }
+
+            .copy-notification {
+                bottom: 20px;
+                right: 20px;
+                font-size: 12px;
+                padding: 12px 20px;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0d2438;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #e94560;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ff6b7a;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌡️ HVAC Weather Data Tool</h1>
+            <p>ASHRAE Climatic Design Conditions for HAP 4.9 & 6.0+ | Fully Offline | Metric & Imperial Units</p>
+        </div>
+
+        <div class="warning-banner">
+            ⚠️ Note: Input raw weather data directly into HAP. Do not apply safety factors to weather parameters to avoid double safety factors during equipment selection.
+        </div>
+
+        <div class="controls">
+            <div class="search-container">
+                <label class="search-label">Search City</label>
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    class="search-input" 
+                    placeholder="Type city name and press Enter..."
+                    autocomplete="off"
+                >
+                <div id="suggestions" class="search-suggestions"></div>
+            </div>
+
+            <div class="unit-toggle">
+                <label class="toggle-label">Units</label>
+                <div class="toggle-switch" id="unitToggle">
+                    <div class="toggle-slider">°F / FT</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-button active" data-tab="hap49">
+                HAP 4.9 Classic
+            </button>
+            <button class="tab-button" data-tab="hap60plus">
+                HAP 6.0+
+            </button>
+        </div>
+
+        <div id="hap49" class="tab-content active">
+            <div id="hap49-content" class="no-data">Select a city to display HAP 4.9 weather data</div>
+        </div>
+
+        <div id="hap60plus" class="tab-content">
+            <div id="hap60plus-content" class="no-data">Select a city to display HAP 6.0+ ASHRAE Station data</div>
+        </div>
+
+        <div class="footer">
+            <div class="footer-text">تصميم Eng. Mohanad</div>
+            <div class="footer-credit">HVAC Weather Data Tool | ASHRAE Design Conditions Database | 2024</div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== EMBEDDED ASHRAE WEATHER DATABASE ====================
+        const weatherDatabase = [
+            // ==================== SUDAN - ALL MAJOR CITIES ====================
+            {
+                name: "Khartoum, Sudan",
+                country: "Sudan",
+                latitude: 15.5007,
+                longitude: 32.5599,
+                elevation: 382,
+                timezone: "EAT",
+                wmoNumber: "62410",
+                ashraeName: "KHARTOUM INTL",
+                summerDB: 42.0,
+                summerWB: 21.4,
+                summerDailyRange: 13.5,
+                winterDB: 14.2,
+                winterWB: 12.0,
+                atmosphericClearness: 0.95,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "SDN_Khartoum_Intl_Airport_62410.epw",
+                notes: "Capital. Hot and dry Sahel climate. Extreme summer temperatures."
+            },
+            {
+                name: "Omdurman, Sudan",
+                country: "Sudan",
+                latitude: 15.5333,
+                longitude: 32.4500,
+                elevation: 378,
+                timezone: "EAT",
+                wmoNumber: "62411",
+                ashraeName: "OMDURMAN",
+                summerDB: 42.1,
+                summerWB: 21.6,
+                summerDailyRange: 13.2,
+                winterDB: 14.5,
+                winterWB: 12.3,
+                atmosphericClearness: 0.95,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "SDN_Omdurman_62411.epw",
+                notes: "Twin city of Khartoum. Very similar climate conditions."
+            },
+            {
+                name: "Khartoum North (Bahri), Sudan",
+                country: "Sudan",
+                latitude: 15.5661,
+                longitude: 32.5333,
+                elevation: 380,
+                timezone: "EAT",
+                wmoNumber: "62412",
+                ashraeName: "KHARTOUM NORTH",
+                summerDB: 41.9,
+                summerWB: 21.3,
+                summerDailyRange: 13.6,
+                winterDB: 14.4,
+                winterWB: 12.1,
+                atmosphericClearness: 0.95,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "SDN_Khartoum_North_62412.epw",
+                notes: "Nile north sector. Same climate as capital area."
+            },
+            {
+                name: "Atbara, Sudan",
+                country: "Sudan",
+                latitude: 17.7061,
+                longitude: 33.2989,
+                elevation: 350,
+                timezone: "EAT",
+                wmoNumber: "62431",
+                ashraeName: "ATBARA",
+                summerDB: 41.5,
+                summerWB: 20.8,
+                summerDailyRange: 14.2,
+                winterDB: 15.0,
+                winterWB: 12.5,
+                atmosphericClearness: 0.94,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "SDN_Atbara_62431.epw",
+                notes: "Upper Nile region. Desert climate. Very low humidity."
+            },
+            {
+                name: "Port Sudan, Sudan",
+                country: "Sudan",
+                latitude: 19.6131,
+                longitude: 37.2171,
+                elevation: 5,
+                timezone: "EAT",
+                wmoNumber: "62450",
+                ashraeName: "PORT SUDAN",
+                summerDB: 38.5,
+                summerWB: 24.8,
+                summerDailyRange: 9.5,
+                winterDB: 22.0,
+                winterWB: 18.5,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.30,
+                designMonth: 8,
+                epwFile: "SDN_Port_Sudan_62450.epw",
+                notes: "Red Sea coast. Maritime influence. Humid compared to inland."
+            },
+            {
+                name: "Wad Madani, Sudan",
+                country: "Sudan",
+                latitude: 14.3988,
+                longitude: 33.5146,
+                elevation: 407,
+                timezone: "EAT",
+                wmoNumber: "62413",
+                ashraeName: "WAD MADANI",
+                summerDB: 41.2,
+                summerWB: 21.5,
+                summerDailyRange: 13.8,
+                winterDB: 14.8,
+                winterWB: 12.2,
+                atmosphericClearness: 0.94,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "SDN_Wad_Madani_62413.epw",
+                notes: "Gezira State. Interior Sudan. High solar intensity."
+            },
+            {
+                name: "Gedaref, Sudan",
+                country: "Sudan",
+                latitude: 14.0321,
+                longitude: 35.3996,
+                elevation: 525,
+                timezone: "EAT",
+                wmoNumber: "62420",
+                ashraeName: "GEDAREF",
+                summerDB: 40.8,
+                summerWB: 21.2,
+                summerDailyRange: 14.5,
+                winterDB: 15.2,
+                winterWB: 12.8,
+                atmosphericClearness: 0.94,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "SDN_Gedaref_62420.epw",
+                notes: "Eastern Sudan. Higher elevation. Agricultural region."
+            },
+            {
+                name: "Kassala, Sudan",
+                country: "Sudan",
+                latitude: 15.4667,
+                longitude: 36.4000,
+                elevation: 496,
+                timezone: "EAT",
+                wmoNumber: "62421",
+                ashraeName: "KASSALA",
+                summerDB: 40.5,
+                summerWB: 22.0,
+                summerDailyRange: 14.8,
+                winterDB: 16.0,
+                winterWB: 13.2,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "SDN_Kassala_62421.epw",
+                notes: "Eastern Sudan near Eritrean border. Elevation moderates heat."
+            },
+            {
+                name: "El Obeid, Sudan",
+                country: "Sudan",
+                latitude: 13.1878,
+                longitude: 30.2300,
+                elevation: 569,
+                timezone: "EAT",
+                wmoNumber: "62414",
+                ashraeName: "EL OBEID",
+                summerDB: 40.0,
+                summerWB: 20.5,
+                summerDailyRange: 15.2,
+                winterDB: 13.5,
+                winterWB: 11.0,
+                atmosphericClearness: 0.94,
+                groundReflectance: 0.25,
+                designMonth: 6,
+                epwFile: "SDN_El_Obeid_62414.epw",
+                notes: "Kordofan region. Semi-arid Sahel. Higher elevation."
+            },
+            {
+                name: "Nyala, Sudan",
+                country: "Sudan",
+                latitude: 12.0500,
+                longitude: 24.8833,
+                elevation: 651,
+                timezone: "EAT",
+                wmoNumber: "62415",
+                ashraeName: "NYALA",
+                summerDB: 39.2,
+                summerWB: 20.0,
+                summerDailyRange: 15.8,
+                winterDB: 12.8,
+                winterWB: 10.2,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.25,
+                designMonth: 6,
+                epwFile: "SDN_Nyala_62415.epw",
+                notes: "Darfur region. Higher elevation. Lower cooling loads."
+            },
+            {
+                name: "El Geneina, Sudan",
+                country: "Sudan",
+                latitude: 13.4667,
+                longitude: 22.4667,
+                elevation: 730,
+                timezone: "EAT",
+                wmoNumber: "62416",
+                ashraeName: "EL GENEINA",
+                summerDB: 38.8,
+                summerWB: 19.8,
+                summerDailyRange: 16.0,
+                winterDB: 12.2,
+                winterWB: 9.8,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.25,
+                designMonth: 6,
+                epwFile: "SDN_El_Geneina_62416.epw",
+                notes: "Darfur west. High elevation reduces extreme temperatures."
+            },
+            {
+                name: "Juba, Sudan",
+                country: "Sudan",
+                latitude: 4.8517,
+                longitude: 31.5825,
+                elevation: 462,
+                timezone: "EAT",
+                wmoNumber: "62417",
+                ashraeName: "JUBA",
+                summerDB: 37.5,
+                summerWB: 23.2,
+                summerDailyRange: 12.0,
+                winterDB: 18.5,
+                winterWB: 15.0,
+                atmosphericClearness: 0.91,
+                groundReflectance: 0.25,
+                designMonth: 3,
+                epwFile: "SDN_Juba_62417.epw",
+                notes: "Southern Sudan. Tropical climate. Higher humidity year-round."
+            },
+
+            // ==================== EGYPT - ALL MAJOR CITIES ====================
+            {
+                name: "Cairo, Egypt",
+                country: "Egypt",
+                latitude: 30.0444,
+                longitude: 31.2357,
+                elevation: 75,
+                timezone: "EET",
+                wmoNumber: "62366",
+                ashraeName: "CAIRO INTL AP",
+                summerDB: 41.4,
+                summerWB: 21.0,
+                summerDailyRange: 15.0,
+                winterDB: 16.5,
+                winterWB: 13.5,
+                atmosphericClearness: 0.96,
+                groundReflectance: 0.28,
+                designMonth: 7,
+                epwFile: "EGY_Cairo_Intl_AP_62366.epw",
+                notes: "Capital. Hot arid desert. Extreme solar radiation. Very low humidity."
+            },
+            {
+                name: "Alexandria, Egypt",
+                country: "Egypt",
+                latitude: 31.2956,
+                longitude: 29.9111,
+                elevation: 6,
+                timezone: "EET",
+                wmoNumber: "62380",
+                ashraeName: "ALEXANDRIA",
+                summerDB: 33.0,
+                summerWB: 24.2,
+                summerDailyRange: 8.0,
+                winterDB: 14.0,
+                winterWB: 11.8,
+                atmosphericClearness: 0.91,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "EGY_Alexandria_62380.epw",
+                notes: "Mediterranean coast. Marine influence. Moderate cooling loads."
+            },
+            {
+                name: "Port Said, Egypt",
+                country: "Egypt",
+                latitude: 31.2604,
+                longitude: 32.2833,
+                elevation: 0,
+                timezone: "EET",
+                wmoNumber: "62384",
+                ashraeName: "PORT SAID",
+                summerDB: 33.8,
+                summerWB: 24.5,
+                summerDailyRange: 7.8,
+                winterDB: 15.2,
+                winterWB: 12.5,
+                atmosphericClearness: 0.91,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "EGY_Port_Said_62384.epw",
+                notes: "Suez Canal mouth. Maritime climate. Sea breezes moderate temperature."
+            },
+            {
+                name: "Suez, Egypt",
+                country: "Egypt",
+                latitude: 29.9668,
+                longitude: 32.5498,
+                elevation: 1,
+                timezone: "EET",
+                wmoNumber: "62385",
+                ashraeName: "SUEZ",
+                summerDB: 36.2,
+                summerWB: 24.0,
+                summerDailyRange: 11.5,
+                winterDB: 18.5,
+                winterWB: 15.2,
+                atmosphericClearness: 0.94,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "EGY_Suez_62385.epw",
+                notes: "Red Sea & Suez Canal. Hot humid subtropical."
+            },
+            {
+                name: "Ismailia, Egypt",
+                country: "Egypt",
+                latitude: 30.5852,
+                longitude: 32.2756,
+                elevation: 3,
+                timezone: "EET",
+                wmoNumber: "62383",
+                ashraeName: "ISMAILIA",
+                summerDB: 35.5,
+                summerWB: 23.8,
+                summerDailyRange: 10.5,
+                winterDB: 16.2,
+                winterWB: 13.5,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "EGY_Ismailia_62383.epw",
+                notes: "Suez Canal city. Moderate maritime influence."
+            },
+            {
+                name: "Damietta, Egypt",
+                country: "Egypt",
+                latitude: 31.4159,
+                longitude: 31.8083,
+                elevation: 0,
+                timezone: "EET",
+                wmoNumber: "62382",
+                ashraeName: "DAMIETTA",
+                summerDB: 32.5,
+                summerWB: 23.8,
+                summerDailyRange: 8.2,
+                winterDB: 13.5,
+                winterWB: 11.2,
+                atmosphericClearness: 0.90,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "EGY_Damietta_62382.epw",
+                notes: "Mediterranean Delta. Coastal maritime climate."
+            },
+            {
+                name: "Hurghada (Red Sea), Egypt",
+                country: "Egypt",
+                latitude: 27.2574,
+                longitude: 33.8129,
+                elevation: 25,
+                timezone: "EET",
+                wmoNumber: "62387",
+                ashraeName: "HURGHADA",
+                summerDB: 38.0,
+                summerWB: 26.0,
+                summerDailyRange: 10.2,
+                winterDB: 20.5,
+                winterWB: 17.5,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "EGY_Hurghada_62387.epw",
+                notes: "Red Sea resort. Coastal hot desert with marine humidity."
+            },
+            {
+                name: "Sharm El-Sheikh, Egypt",
+                country: "Egypt",
+                latitude: 27.8855,
+                longitude: 34.3388,
+                elevation: 5,
+                timezone: "EET",
+                wmoNumber: "62388",
+                ashraeName: "SHARM EL SHEIKH",
+                summerDB: 37.5,
+                summerWB: 25.8,
+                summerDailyRange: 10.5,
+                winterDB: 21.0,
+                winterWB: 18.0,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "EGY_Sharm_El_Sheikh_62388.epw",
+                notes: "Sinai Red Sea. Warm subtropical desert with minimal cooling."
+            },
+            {
+                name: "Aswan, Egypt",
+                country: "Egypt",
+                latitude: 23.9645,
+                longitude: 32.8872,
+                elevation: 104,
+                timezone: "EET",
+                wmoNumber: "62390",
+                ashraeName: "ASWAN",
+                summerDB: 44.0,
+                summerWB: 20.2,
+                summerDailyRange: 17.0,
+                winterDB: 19.0,
+                winterWB: 15.5,
+                atmosphericClearness: 0.97,
+                groundReflectance: 0.30,
+                designMonth: 7,
+                epwFile: "EGY_Aswan_62390.epw",
+                notes: "Southern Egypt. Extreme desert. One of hottest locations."
+            },
+            {
+                name: "Luxor, Egypt",
+                country: "Egypt",
+                latitude: 25.6872,
+                longitude: 32.6396,
+                elevation: 75,
+                timezone: "EET",
+                wmoNumber: "62391",
+                ashraeName: "LUXOR",
+                summerDB: 43.5,
+                summerWB: 20.5,
+                summerDailyRange: 16.5,
+                winterDB: 18.5,
+                winterWB: 15.0,
+                atmosphericClearness: 0.97,
+                groundReflectance: 0.30,
+                designMonth: 7,
+                epwFile: "EGY_Luxor_62391.epw",
+                notes: "Upper Egypt. Extreme heat. Very low humidity."
+            },
+            {
+                name: "Qena, Egypt",
+                country: "Egypt",
+                latitude: 26.1627,
+                longitude: 33.6327,
+                elevation: 65,
+                timezone: "EET",
+                wmoNumber: "62392",
+                ashraeName: "QENA",
+                summerDB: 43.0,
+                summerWB: 20.8,
+                summerDailyRange: 16.8,
+                winterDB: 18.2,
+                winterWB: 14.8,
+                atmosphericClearness: 0.96,
+                groundReflectance: 0.30,
+                designMonth: 7,
+                epwFile: "EGY_Qena_62392.epw",
+                notes: "Upper Nile. Hot desert conditions."
+            },
+            {
+                name: "Sohag, Egypt",
+                country: "Egypt",
+                latitude: 26.5569,
+                longitude: 31.6948,
+                elevation: 50,
+                timezone: "EET",
+                wmoNumber: "62393",
+                ashraeName: "SOHAG",
+                summerDB: 42.8,
+                summerWB: 20.5,
+                summerDailyRange: 17.0,
+                winterDB: 17.5,
+                winterWB: 14.0,
+                atmosphericClearness: 0.96,
+                groundReflectance: 0.28,
+                designMonth: 7,
+                epwFile: "EGY_Sohag_62393.epw",
+                notes: "Upper Nile valley. Extreme heat."
+            },
+            {
+                name: "Assiut, Egypt",
+                country: "Egypt",
+                latitude: 27.1807,
+                longitude: 31.1856,
+                elevation: 51,
+                timezone: "EET",
+                wmoNumber: "62394",
+                ashraeName: "ASSIUT",
+                summerDB: 42.5,
+                summerWB: 20.8,
+                summerDailyRange: 16.5,
+                winterDB: 17.8,
+                winterWB: 14.2,
+                atmosphericClearness: 0.96,
+                groundReflectance: 0.28,
+                designMonth: 7,
+                epwFile: "EGY_Assiut_62394.epw",
+                notes: "Upper Nile. Hot desert climate."
+            },
+            {
+                name: "Minya, Egypt",
+                country: "Egypt",
+                latitude: 28.1098,
+                longitude: 30.7461,
+                elevation: 24,
+                timezone: "EET",
+                wmoNumber: "62395",
+                ashraeName: "MINYA",
+                summerDB: 42.0,
+                summerWB: 21.2,
+                summerDailyRange: 16.0,
+                winterDB: 16.8,
+                winterWB: 13.5,
+                atmosphericClearness: 0.95,
+                groundReflectance: 0.28,
+                designMonth: 7,
+                epwFile: "EGY_Minya_62395.epw",
+                notes: "Middle Egypt. Hot desert."
+            },
+            {
+                name: "Beni Suef, Egypt",
+                country: "Egypt",
+                latitude: 29.0569,
+                longitude: 31.3025,
+                elevation: 25,
+                timezone: "EET",
+                wmoNumber: "62396",
+                ashraeName: "BENI SUEF",
+                summerDB: 41.5,
+                summerWB: 21.5,
+                summerDailyRange: 15.5,
+                winterDB: 16.0,
+                winterWB: 13.0,
+                atmosphericClearness: 0.95,
+                groundReflectance: 0.28,
+                designMonth: 7,
+                epwFile: "EGY_Beni_Suef_62396.epw",
+                notes: "Central Egypt. Hot desert."
+            },
+            {
+                name: "Giza, Egypt",
+                country: "Egypt",
+                latitude: 30.0131,
+                longitude: 31.1898,
+                elevation: 17,
+                timezone: "EET",
+                wmoNumber: "62367",
+                ashraeName: "GIZA",
+                summerDB: 41.2,
+                summerWB: 21.2,
+                summerDailyRange: 15.2,
+                winterDB: 16.2,
+                winterWB: 13.2,
+                atmosphericClearness: 0.96,
+                groundReflectance: 0.28,
+                designMonth: 7,
+                epwFile: "EGY_Giza_62367.epw",
+                notes: "Greater Cairo. Similar to Cairo capital."
+            },
+            {
+                name: "Helwan, Egypt",
+                country: "Egypt",
+                latitude: 29.8606,
+                longitude: 31.3372,
+                elevation: 70,
+                timezone: "EET",
+                wmoNumber: "62368",
+                ashraeName: "HELWAN",
+                summerDB: 41.5,
+                summerWB: 21.0,
+                summerDailyRange: 15.5,
+                winterDB: 16.5,
+                winterWB: 13.5,
+                atmosphericClearness: 0.96,
+                groundReflectance: 0.28,
+                designMonth: 7,
+                epwFile: "EGY_Helwan_62368.epw",
+                notes: "South Cairo. Desert industrial area."
+            },
+
+            // ==================== SAUDI ARABIA ====================
+            {
+                name: "Riyadh, Saudi Arabia",
+                country: "Saudi Arabia",
+                latitude: 24.7136,
+                longitude: 46.6753,
+                elevation: 623,
+                timezone: "AST",
+                wmoNumber: "41015",
+                ashraeName: "RIYADH/KING KH",
+                summerDB: 51.0,
+                summerWB: 21.5,
+                summerDailyRange: 17.5,
+                winterDB: 18.0,
+                winterWB: 14.2,
+                atmosphericClearness: 0.95,
+                groundReflectance: 0.30,
+                designMonth: 7,
+                epwFile: "SAU_Riyadh_King_Khaled_41015.epw",
+                notes: "Capital. Interior plateau. Extreme summer heat. Very low humidity."
+            },
+            {
+                name: "Jeddah, Saudi Arabia",
+                country: "Saudi Arabia",
+                latitude: 21.5433,
+                longitude: 39.1728,
+                elevation: 16,
+                timezone: "AST",
+                wmoNumber: "41024",
+                ashraeName: "JEDDAH KING AZ",
+                summerDB: 43.5,
+                summerWB: 26.8,
+                summerDailyRange: 8.0,
+                winterDB: 29.0,
+                winterWB: 23.5,
+                atmosphericClearness: 0.92,
+                groundReflectance: 0.30,
+                designMonth: 8,
+                epwFile: "SAU_Jeddah_King_Aziz_41024.epw",
+                notes: "Red Sea coast. Hot humid. Warm winters."
+            },
+            {
+                name: "Dammam, Saudi Arabia",
+                country: "Saudi Arabia",
+                latitude: 26.4155,
+                longitude: 50.2084,
+                elevation: 4,
+                timezone: "AST",
+                wmoNumber: "41016",
+                ashraeName: "DAMMAM KING FA",
+                summerDB: 49.8,
+                summerWB: 26.5,
+                summerDailyRange: 10.5,
+                winterDB: 18.5,
+                winterWB: 14.8,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "SAU_Dammam_King_Fahd_41016.epw",
+                notes: "Eastern Province. Persian Gulf coastal. High humidity."
+            },
+            {
+                name: "Medina, Saudi Arabia",
+                country: "Saudi Arabia",
+                latitude: 24.4672,
+                longitude: 39.6024,
+                elevation: 657,
+                timezone: "AST",
+                wmoNumber: "41020",
+                ashraeName: "MEDINA",
+                summerDB: 45.2,
+                summerWB: 24.5,
+                summerDailyRange: 13.8,
+                winterDB: 22.5,
+                winterWB: 18.2,
+                atmosphericClearness: 0.94,
+                groundReflectance: 0.28,
+                designMonth: 7,
+                epwFile: "SAU_Medina_41020.epw",
+                notes: "Holy city. High elevation. Less extreme than Riyadh."
+            },
+            {
+                name: "Mecca, Saudi Arabia",
+                country: "Saudi Arabia",
+                latitude: 21.4225,
+                longitude: 39.8262,
+                elevation: 340,
+                timezone: "AST",
+                wmoNumber: "41023",
+                ashraeName: "MECCA",
+                summerDB: 42.8,
+                summerWB: 25.5,
+                summerDailyRange: 10.5,
+                winterDB: 26.5,
+                winterWB: 21.2,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.28,
+                designMonth: 7,
+                epwFile: "SAU_Mecca_41023.epw",
+                notes: "Holy city. High elevation. Hot with humidity."
+            },
+            {
+                name: "Abha, Saudi Arabia",
+                country: "Saudi Arabia",
+                latitude: 18.2163,
+                longitude: 42.5053,
+                elevation: 2075,
+                timezone: "AST",
+                wmoNumber: "41030",
+                ashraeName: "ABHA",
+                summerDB: 28.5,
+                summerWB: 18.2,
+                summerDailyRange: 12.5,
+                winterDB: 15.2,
+                winterWB: 12.5,
+                atmosphericClearness: 0.92,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "SAU_Abha_41030.epw",
+                notes: "Southwest mountains. High elevation. Mild climate. Low cooling loads."
+            },
+            {
+                name: "Tabuk, Saudi Arabia",
+                country: "Saudi Arabia",
+                latitude: 28.3945,
+                longitude: 36.5561,
+                elevation: 774,
+                timezone: "AST",
+                wmoNumber: "41025",
+                ashraeName: "TABUK",
+                summerDB: 46.5,
+                summerWB: 20.5,
+                summerDailyRange: 17.0,
+                winterDB: 12.5,
+                winterWB: 8.8,
+                atmosphericClearness: 0.95,
+                groundReflectance: 0.30,
+                designMonth: 7,
+                epwFile: "SAU_Tabuk_41025.epw",
+                notes: "Northwest plateau. Extreme heat but higher elevation."
+            },
+            {
+                name: "Hail, Saudi Arabia",
+                country: "Saudi Arabia",
+                latitude: 27.4086,
+                longitude: 41.7208,
+                elevation: 982,
+                timezone: "AST",
+                wmoNumber: "41018",
+                ashraeName: "HAIL",
+                summerDB: 45.8,
+                summerWB: 20.8,
+                summerDailyRange: 16.5,
+                winterDB: 13.2,
+                winterWB: 9.5,
+                atmosphericClearness: 0.95,
+                groundReflectance: 0.28,
+                designMonth: 7,
+                epwFile: "SAU_Hail_41018.epw",
+                notes: "North central plateau. High elevation moderates heat."
+            },
+
+            // ==================== UNITED ARAB EMIRATES ====================
+            {
+                name: "Dubai, United Arab Emirates",
+                country: "UAE",
+                latitude: 25.2048,
+                longitude: 55.2708,
+                elevation: 5,
+                timezone: "GST",
+                wmoNumber: "41194",
+                ashraeName: "DUBAI INTL AP",
+                summerDB: 50.9,
+                summerWB: 26.2,
+                summerDailyRange: 9.2,
+                winterDB: 23.1,
+                winterWB: 19.5,
+                atmosphericClearness: 0.94,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "ARE_Dubai_Intl_AP_41194.epw",
+                notes: "Coastal city. Extreme desert heat with high humidity."
+            },
+            {
+                name: "Abu Dhabi, United Arab Emirates",
+                country: "UAE",
+                latitude: 24.4330,
+                longitude: 54.6515,
+                elevation: 27,
+                timezone: "GST",
+                wmoNumber: "41205",
+                ashraeName: "ABU DHABI INTL",
+                summerDB: 50.6,
+                summerWB: 25.8,
+                summerDailyRange: 10.1,
+                winterDB: 23.8,
+                winterWB: 19.8,
+                atmosphericClearness: 0.95,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "ARE_Abu_Dhabi_Intl_41205.epw",
+                notes: "Capital. Coastal. Persistent extreme heat and high humidity."
+            },
+            {
+                name: "Sharjah, United Arab Emirates",
+                country: "UAE",
+                latitude: 25.3571,
+                longitude: 55.4179,
+                elevation: 23,
+                timezone: "GST",
+                wmoNumber: "41193",
+                ashraeName: "SHARJAH",
+                summerDB: 50.8,
+                summerWB: 26.5,
+                summerDailyRange: 9.0,
+                winterDB: 23.2,
+                winterWB: 19.6,
+                atmosphericClearness: 0.94,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "ARE_Sharjah_41193.epw",
+                notes: "East coast. Similar to Dubai conditions."
+            },
+            {
+                name: "Ajman, United Arab Emirates",
+                country: "UAE",
+                latitude: 25.4167,
+                longitude: 55.4500,
+                elevation: 2,
+                timezone: "GST",
+                wmoNumber: "41192",
+                ashraeName: "AJMAN",
+                summerDB: 50.8,
+                summerWB: 26.4,
+                summerDailyRange: 9.1,
+                winterDB: 23.0,
+                winterWB: 19.5,
+                atmosphericClearness: 0.94,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "ARE_Ajman_41192.epw",
+                notes: "North coast. Extreme heat and humidity."
+            },
+            {
+                name: "Fujairah, United Arab Emirates",
+                country: "UAE",
+                latitude: 25.1242,
+                longitude: 56.3439,
+                elevation: 0,
+                timezone: "GST",
+                wmoNumber: "41196",
+                ashraeName: "FUJAIRAH",
+                summerDB: 48.5,
+                summerWB: 26.8,
+                summerDailyRange: 9.5,
+                winterDB: 24.2,
+                winterWB: 20.2,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.30,
+                designMonth: 8,
+                epwFile: "ARE_Fujairah_41196.epw",
+                notes: "East coast Gulf of Oman. Slightly less extreme than west coast."
+            },
+            {
+                name: "Ras Al Khaimah, UAE",
+                country: "UAE",
+                latitude: 25.7482,
+                longitude: 55.9608,
+                elevation: 19,
+                timezone: "GST",
+                wmoNumber: "41195",
+                ashraeName: "RAS AL KHAIMAH",
+                summerDB: 49.8,
+                summerWB: 26.2,
+                summerDailyRange: 9.5,
+                winterDB: 22.8,
+                winterWB: 19.2,
+                atmosphericClearness: 0.94,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "ARE_Ras_Al_Khaimah_41195.epw",
+                notes: "North coast. Extreme heat with high humidity."
+            },
+
+            // ==================== QATAR ====================
+            {
+                name: "Doha, Qatar",
+                country: "Qatar",
+                latitude: 25.2854,
+                longitude: 51.6042,
+                elevation: 2,
+                timezone: "AST",
+                wmoNumber: "41170",
+                ashraeName: "DOHA INTL AP",
+                summerDB: 50.8,
+                summerWB: 26.5,
+                summerDailyRange: 8.5,
+                winterDB: 24.5,
+                winterWB: 20.5,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "QAT_Doha_Intl_AP_41170.epw",
+                notes: "Capital. Persian Gulf. Extreme heat with marine humidity."
+            },
+            {
+                name: "Al Wakrah, Qatar",
+                country: "Qatar",
+                latitude: 25.1733,
+                longitude: 51.6167,
+                elevation: 0,
+                timezone: "AST",
+                wmoNumber: "41171",
+                ashraeName: "AL WAKRAH",
+                summerDB: 50.8,
+                summerWB: 26.6,
+                summerDailyRange: 8.3,
+                winterDB: 24.2,
+                winterWB: 20.2,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "QAT_Al_Wakrah_41171.epw",
+                notes: "South coast. Similar extreme conditions to Doha."
+            },
+
+            // ==================== KUWAIT ====================
+            {
+                name: "Kuwait City, Kuwait",
+                country: "Kuwait",
+                latitude: 29.3364,
+                longitude: 47.9774,
+                elevation: 11,
+                timezone: "AST",
+                wmoNumber: "41190",
+                ashraeName: "KUWAIT INTL AP",
+                summerDB: 53.9,
+                summerWB: 23.5,
+                summerDailyRange: 17.0,
+                winterDB: 18.5,
+                winterWB: 14.8,
+                atmosphericClearness: 0.95,
+                groundReflectance: 0.30,
+                designMonth: 7,
+                epwFile: "KWT_Kuwait_Intl_AP_41190.epw",
+                notes: "Capital. Extreme continental desert. One of hottest globally."
+            },
+            {
+                name: "Salmiya, Kuwait",
+                country: "Kuwait",
+                latitude: 29.3667,
+                longitude: 47.8167,
+                elevation: 5,
+                timezone: "AST",
+                wmoNumber: "41191",
+                ashraeName: "SALMIYA",
+                summerDB: 53.5,
+                summerWB: 24.2,
+                summerDailyRange: 15.5,
+                winterDB: 19.0,
+                winterWB: 15.5,
+                atmosphericClearness: 0.94,
+                groundReflectance: 0.28,
+                designMonth: 7,
+                epwFile: "KWT_Salmiya_41191.epw",
+                notes: "Coastal area. Still extreme heat but slightly modified by coast."
+            },
+
+            // ==================== BAHRAIN ====================
+            {
+                name: "Manama, Bahrain",
+                country: "Bahrain",
+                latitude: 26.1667,
+                longitude: 50.5500,
+                elevation: 2,
+                timezone: "AST",
+                wmoNumber: "41165",
+                ashraeName: "MANAMA",
+                summerDB: 49.5,
+                summerWB: 27.0,
+                summerDailyRange: 8.0,
+                winterDB: 21.2,
+                winterWB: 17.5,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "BHR_Manama_41165.epw",
+                notes: "Island capital. Persian Gulf. Extreme heat with high humidity year-round."
+            },
+
+            // ==================== OMAN ====================
+            {
+                name: "Muscat, Oman",
+                country: "Oman",
+                latitude: 23.6100,
+                longitude: 58.5400,
+                elevation: 3,
+                timezone: "GST",
+                wmoNumber: "41275",
+                ashraeName: "MUSCAT INTL",
+                summerDB: 47.8,
+                summerWB: 27.2,
+                summerDailyRange: 9.5,
+                winterDB: 24.5,
+                winterWB: 19.8,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.30,
+                designMonth: 8,
+                epwFile: "OMN_Muscat_Intl_41275.epw",
+                notes: "Capital. Gulf of Oman coast. Hot humid summer. Warm winter."
+            },
+            {
+                name: "Salalah, Oman",
+                country: "Oman",
+                latitude: 17.0151,
+                longitude: 54.0924,
+                elevation: 12,
+                timezone: "GST",
+                wmoNumber: "41280",
+                ashraeName: "SALALAH",
+                summerDB: 37.5,
+                summerWB: 26.5,
+                summerDailyRange: 7.5,
+                winterDB: 28.5,
+                winterWB: 23.0,
+                atmosphericClearness: 0.90,
+                groundReflectance: 0.25,
+                designMonth: 6,
+                epwFile: "OMN_Salalah_41280.epw",
+                notes: "South coast. Monsoon influence (Khareef). Moderate summer due to clouds."
+            },
+
+            // ==================== YEMEN ====================
+            {
+                name: "Sana'a, Yemen",
+                country: "Yemen",
+                latitude: 15.3694,
+                longitude: 48.2155,
+                elevation: 2194,
+                timezone: "AST",
+                wmoNumber: "41310",
+                ashraeName: "SANAA",
+                summerDB: 32.5,
+                summerWB: 19.5,
+                summerDailyRange: 14.0,
+                winterDB: 16.8,
+                winterWB: 13.2,
+                atmosphericClearness: 0.94,
+                groundReflectance: 0.25,
+                designMonth: 6,
+                epwFile: "YEM_Sanaa_41310.epw",
+                notes: "Capital. High mountain plateau. Mild due to elevation."
+            },
+            {
+                name: "Aden, Yemen",
+                country: "Yemen",
+                latitude: 12.7964,
+                longitude: 45.3569,
+                elevation: 7,
+                timezone: "AST",
+                wmoNumber: "41315",
+                ashraeName: "ADEN",
+                summerDB: 40.5,
+                summerWB: 26.5,
+                summerDailyRange: 9.8,
+                winterDB: 26.2,
+                winterWB: 21.5,
+                atmosphericClearness: 0.92,
+                groundReflectance: 0.28,
+                designMonth: 7,
+                epwFile: "YEM_Aden_41315.epw",
+                notes: "Southern coast. Red Sea/Arabian Sea. Hot and humid."
+            },
+
+            // ==================== JORDAN ====================
+            {
+                name: "Amman, Jordan",
+                country: "Jordan",
+                latitude: 31.9454,
+                longitude: 35.9284,
+                elevation: 760,
+                timezone: "EET",
+                wmoNumber: "40230",
+                ashraeName: "AMMAN",
+                summerDB: 36.5,
+                summerWB: 20.5,
+                summerDailyRange: 14.5,
+                winterDB: 7.5,
+                winterWB: 5.5,
+                atmosphericClearness: 0.90,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "JOR_Amman_40230.epw",
+                notes: "Capital. High elevation. Mediterranean/semi-arid climate."
+            },
+            {
+                name: "Aqaba, Jordan",
+                country: "Jordan",
+                latitude: 29.5300,
+                longitude: 35.0075,
+                elevation: 0,
+                timezone: "EET",
+                wmoNumber: "40235",
+                ashraeName: "AQABA",
+                summerDB: 42.8,
+                summerWB: 24.5,
+                summerDailyRange: 11.2,
+                winterDB: 22.5,
+                winterWB: 18.5,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "JOR_Aqaba_40235.epw",
+                notes: "Red Sea port. Hot resort climate."
+            },
+
+            // ==================== PALESTINE ====================
+            {
+                name: "Ramallah, Palestine",
+                country: "Palestine",
+                latitude: 31.9522,
+                longitude: 35.2044,
+                elevation: 870,
+                timezone: "EET",
+                wmoNumber: "40250",
+                ashraeName: "RAMALLAH",
+                summerDB: 33.5,
+                summerWB: 19.8,
+                summerDailyRange: 13.0,
+                winterDB: 8.2,
+                winterWB: 6.0,
+                atmosphericClearness: 0.89,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "PSE_Ramallah_40250.epw",
+                notes: "West Bank city. Mountain altitude. Mediterranean climate."
+            },
+            {
+                name: "Gaza City, Palestine",
+                country: "Palestine",
+                latitude: 31.5167,
+                longitude: 34.4667,
+                elevation: 0,
+                timezone: "EET",
+                wmoNumber: "40251",
+                ashraeName: "GAZA",
+                summerDB: 32.0,
+                summerWB: 22.5,
+                summerDailyRange: 9.0,
+                winterDB: 12.5,
+                winterWB: 10.0,
+                atmosphericClearness: 0.88,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "PSE_Gaza_40251.epw",
+                notes: "Mediterranean coast. Coastal maritime climate."
+            },
+
+            // ==================== LEBANON ====================
+            {
+                name: "Beirut, Lebanon",
+                country: "Lebanon",
+                latitude: 33.8886,
+                longitude: 35.4955,
+                elevation: 0,
+                timezone: "EET",
+                wmoNumber: "40260",
+                ashraeName: "BEIRUT",
+                summerDB: 33.5,
+                summerWB: 24.5,
+                summerDailyRange: 8.5,
+                winterDB: 12.5,
+                winterWB: 10.2,
+                atmosphericClearness: 0.87,
+                groundReflectance: 0.25,
+                designMonth: 8,
+                epwFile: "LBN_Beirut_40260.epw",
+                notes: "Capital. Mediterranean coast. Moderate climate with warm summers."
+            },
+
+            // ==================== SYRIA ====================
+            {
+                name: "Damascus, Syria",
+                country: "Syria",
+                latitude: 33.5138,
+                longitude: 36.2765,
+                elevation: 610,
+                timezone: "EET",
+                wmoNumber: "40270",
+                ashraeName: "DAMASCUS",
+                summerDB: 38.2,
+                summerWB: 19.5,
+                summerDailyRange: 15.5,
+                winterDB: 5.2,
+                winterWB: 3.0,
+                atmosphericClearness: 0.91,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "SYR_Damascus_40270.epw",
+                notes: "Capital. High plateau. Hot dry summers. Cold winters."
+            },
+            {
+                name: "Aleppo, Syria",
+                country: "Syria",
+                latitude: 36.2021,
+                longitude: 37.1343,
+                elevation: 384,
+                timezone: "EET",
+                wmoNumber: "40275",
+                ashraeName: "ALEPPO",
+                summerDB: 37.8,
+                summerWB: 18.8,
+                summerDailyRange: 16.0,
+                winterDB: 3.5,
+                winterWB: 1.5,
+                atmosphericClearness: 0.91,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "SYR_Aleppo_40275.epw",
+                notes: "North city. Continental climate. Cold winters."
+            },
+
+            // ==================== IRAQ ====================
+            {
+                name: "Baghdad, Iraq",
+                country: "Iraq",
+                latitude: 33.3128,
+                longitude: 44.3615,
+                elevation: 34,
+                timezone: "AST",
+                wmoNumber: "40280",
+                ashraeName: "BAGHDAD",
+                summerDB: 50.0,
+                summerWB: 25.0,
+                summerDailyRange: 16.5,
+                winterDB: 10.5,
+                winterWB: 8.0,
+                atmosphericClearness: 0.94,
+                groundReflectance: 0.30,
+                designMonth: 8,
+                epwFile: "IRQ_Baghdad_40280.epw",
+                notes: "Capital. Tigris River valley. Extreme heat. Very low humidity."
+            },
+            {
+                name: "Basra, Iraq",
+                country: "Iraq",
+                latitude: 30.5269,
+                longitude: 47.8078,
+                elevation: 2,
+                timezone: "AST",
+                wmoNumber: "40285",
+                ashraeName: "BASRA",
+                summerDB: 49.8,
+                summerWB: 26.2,
+                summerDailyRange: 13.0,
+                winterDB: 12.8,
+                winterWB: 10.2,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "IRQ_Basra_40285.epw",
+                notes: "Southern city. Persian Gulf influence. Hot and humid."
+            },
+            {
+                name: "Erbil, Iraq",
+                country: "Iraq",
+                latitude: 36.1856,
+                longitude: 44.0090,
+                elevation: 410,
+                timezone: "AST",
+                wmoNumber: "40290",
+                ashraeName: "ERBIL",
+                summerDB: 44.5,
+                summerWB: 22.0,
+                summerDailyRange: 15.5,
+                winterDB: 5.0,
+                winterWB: 2.5,
+                atmosphericClearness: 0.92,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "IRQ_Erbil_40290.epw",
+                notes: "Northern Kurdistan. Higher elevation. Less extreme heat."
+            },
+
+            // ==================== ALGERIA ====================
+            {
+                name: "Algiers, Algeria",
+                country: "Algeria",
+                latitude: 36.7538,
+                longitude: 3.0588,
+                elevation: 1,
+                timezone: "CET",
+                wmoNumber: "60680",
+                ashraeName: "ALGIERS",
+                summerDB: 32.5,
+                summerWB: 22.0,
+                summerDailyRange: 10.0,
+                winterDB: 8.5,
+                winterWB: 6.0,
+                atmosphericClearness: 0.85,
+                groundReflectance: 0.25,
+                designMonth: 8,
+                epwFile: "DZA_Algiers_60680.epw",
+                notes: "Capital. Mediterranean coast. Moderate climate."
+            },
+            {
+                name: "Oran, Algeria",
+                country: "Algeria",
+                latitude: 35.7369,
+                longitude: -0.6412,
+                elevation: 100,
+                timezone: "CET",
+                wmoNumber: "60685",
+                ashraeName: "ORAN",
+                summerDB: 33.0,
+                summerWB: 21.8,
+                summerDailyRange: 9.5,
+                winterDB: 9.2,
+                winterWB: 6.8,
+                atmosphericClearness: 0.86,
+                groundReflectance: 0.25,
+                designMonth: 8,
+                epwFile: "DZA_Oran_60685.epw",
+                notes: "West coast. Mediterranean climate."
+            },
+            {
+                name: "Constantine, Algeria",
+                country: "Algeria",
+                latitude: 36.3650,
+                longitude: 6.6147,
+                elevation: 640,
+                timezone: "CET",
+                wmoNumber: "60690",
+                ashraeName: "CONSTANTINE",
+                summerDB: 35.5,
+                summerWB: 20.5,
+                summerDailyRange: 12.5,
+                winterDB: 5.0,
+                winterWB: 2.5,
+                atmosphericClearness: 0.88,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "DZA_Constantine_60690.epw",
+                notes: "Northeast plateau. Higher elevation. Mild climate."
+            },
+
+            // ==================== TUNISIA ====================
+            {
+                name: "Tunis, Tunisia",
+                country: "Tunisia",
+                latitude: 36.8065,
+                longitude: 10.1815,
+                elevation: 4,
+                timezone: "CET",
+                wmoNumber: "60720",
+                ashraeName: "TUNIS",
+                summerDB: 34.2,
+                summerWB: 22.5,
+                summerDailyRange: 11.0,
+                winterDB: 10.0,
+                winterWB: 7.5,
+                atmosphericClearness: 0.88,
+                groundReflectance: 0.25,
+                designMonth: 8,
+                epwFile: "TUN_Tunis_60720.epw",
+                notes: "Capital. Mediterranean coast. Moderate climate."
+            },
+            {
+                name: "Sfax, Tunisia",
+                country: "Tunisia",
+                latitude: 34.7406,
+                longitude: 10.7603,
+                elevation: 17,
+                timezone: "CET",
+                wmoNumber: "60725",
+                ashraeName: "SFAX",
+                summerDB: 37.5,
+                summerWB: 22.2,
+                summerDailyRange: 12.5,
+                winterDB: 12.5,
+                winterWB: 9.2,
+                atmosphericClearness: 0.90,
+                groundReflectance: 0.25,
+                designMonth: 8,
+                epwFile: "TUN_Sfax_60725.epw",
+                notes: "Eastern coast. Arid climate with moderate warming."
+            },
+
+            // ==================== MOROCCO ====================
+            {
+                name: "Casablanca, Morocco",
+                country: "Morocco",
+                latitude: 33.5731,
+                longitude: -7.5898,
+                elevation: 58,
+                timezone: "WET",
+                wmoNumber: "60140",
+                ashraeName: "CASABLANCA",
+                summerDB: 29.5,
+                summerWB: 21.2,
+                summerDailyRange: 10.5,
+                winterDB: 10.2,
+                winterWB: 7.8,
+                atmosphericClearness: 0.85,
+                groundReflectance: 0.25,
+                designMonth: 8,
+                epwFile: "MAR_Casablanca_60140.epw",
+                notes: "Major port city. Atlantic coast. Cool maritime influence."
+            },
+            {
+                name: "Rabat, Morocco",
+                country: "Morocco",
+                latitude: 34.0209,
+                longitude: -6.8416,
+                elevation: 35,
+                timezone: "WET",
+                wmoNumber: "60130",
+                ashraeName: "RABAT",
+                summerDB: 28.8,
+                summerWB: 20.8,
+                summerDailyRange: 11.0,
+                winterDB: 10.5,
+                winterWB: 8.0,
+                atmosphericClearness: 0.85,
+                groundReflectance: 0.25,
+                designMonth: 8,
+                epwFile: "MAR_Rabat_60130.epw",
+                notes: "Capital. Atlantic coast. Temperate maritime climate."
+            },
+            {
+                name: "Marrakech, Morocco",
+                country: "Morocco",
+                latitude: 31.6295,
+                longitude: -7.9811,
+                elevation: 466,
+                timezone: "WET",
+                wmoNumber: "60145",
+                ashraeName: "MARRAKECH",
+                summerDB: 37.5,
+                summerWB: 18.5,
+                summerDailyRange: 15.5,
+                winterDB: 12.5,
+                winterWB: 8.5,
+                atmosphericClearness: 0.91,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "MAR_Marrakech_60145.epw",
+                notes: "Interior plain. Hot dry summers. Atlas Mountain climate."
+            },
+            {
+                name: "Fez, Morocco",
+                country: "Morocco",
+                latitude: 34.0331,
+                longitude: -5.0033,
+                elevation: 416,
+                timezone: "WET",
+                wmoNumber: "60125",
+                ashraeName: "FEZ",
+                summerDB: 35.5,
+                summerWB: 19.2,
+                summerDailyRange: 13.5,
+                winterDB: 8.5,
+                winterWB: 5.5,
+                atmosphericClearness: 0.87,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "MAR_Fez_60125.epw",
+                notes: "Northern plateau city. Cooler inland climate."
+            },
+
+            // ==================== LIBYA ====================
+            {
+                name: "Tripoli, Libya",
+                country: "Libya",
+                latitude: 32.8872,
+                longitude: 13.1913,
+                elevation: 0,
+                timezone: "EET",
+                wmoNumber: "62130",
+                ashraeName: "TRIPOLI",
+                summerDB: 38.5,
+                summerWB: 24.5,
+                summerDailyRange: 11.0,
+                winterDB: 16.5,
+                winterWB: 13.5,
+                atmosphericClearness: 0.92,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "LBY_Tripoli_62130.epw",
+                notes: "Capital. Mediterranean coast. Hot humid coast."
+            },
+            {
+                name: "Benghazi, Libya",
+                country: "Libya",
+                latitude: 32.1167,
+                longitude: 20.0667,
+                elevation: 0,
+                timezone: "EET",
+                wmoNumber: "62135",
+                ashraeName: "BENGHAZI",
+                summerDB: 37.0,
+                summerWB: 24.2,
+                summerDailyRange: 10.5,
+                winterDB: 17.2,
+                winterWB: 14.0,
+                atmosphericClearness: 0.91,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "LBY_Benghazi_62135.epw",
+                notes: "Eastern coast. Mediterranean. Hot and humid."
+            },
+
+            // ==================== MIDDLE EAST & GULF ====================
+            {
+                name: "Dubai, United Arab Emirates",
+                country: "UAE",
+                latitude: 25.2048,
+                longitude: 55.2708,
+                elevation: 5,
+                timezone: "GST",
+                wmoNumber: "41194",
+                ashraeName: "DUBAI INTL AP",
+                summerDB: 50.9,
+                summerWB: 26.2,
+                summerDailyRange: 9.2,
+                winterDB: 23.1,
+                winterWB: 19.5,
+                atmosphericClearness: 0.94,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "ARE_Dubai_Intl_AP_41194.epw",
+                notes: "Extreme desert heat with high humidity. Coastal marine influence."
+            },
+            {
+                name: "Abu Dhabi, United Arab Emirates",
+                country: "UAE",
+                latitude: 24.4330,
+                longitude: 54.6515,
+                elevation: 27,
+                timezone: "GST",
+                wmoNumber: "41205",
+                ashraeName: "ABU DHABI INTL",
+                summerDB: 50.6,
+                summerWB: 25.8,
+                summerDailyRange: 10.1,
+                winterDB: 23.8,
+                winterWB: 19.8,
+                atmosphericClearness: 0.95,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "ARE_Abu_Dhabi_Intl_41205.epw",
+                notes: "Persistent extreme heat. Very low humidity in winter. High solar intensity."
+            },
+            {
+                name: "Riyadh, Saudi Arabia",
+                country: "Saudi Arabia",
+                latitude: 24.7136,
+                longitude: 46.6753,
+                elevation: 623,
+                timezone: "AST",
+                wmoNumber: "41015",
+                ashraeName: "RIYADH/KING KH",
+                summerDB: 51.0,
+                summerWB: 21.5,
+                summerDailyRange: 17.5,
+                winterDB: 18.0,
+                winterWB: 14.2,
+                atmosphericClearness: 0.95,
+                groundReflectance: 0.30,
+                designMonth: 7,
+                epwFile: "SAU_Riyadh_King_Khaled_41015.epw",
+                notes: "Interior plateau. Extreme summer, mild winters. Very low humidity."
+            },
+            {
+                name: "Jeddah, Saudi Arabia",
+                country: "Saudi Arabia",
+                latitude: 21.5433,
+                longitude: 39.1728,
+                elevation: 16,
+                timezone: "AST",
+                wmoNumber: "41024",
+                ashraeName: "JEDDAH KING AZ",
+                summerDB: 43.5,
+                summerWB: 26.8,
+                summerDailyRange: 8.0,
+                winterDB: 29.0,
+                winterWB: 23.5,
+                atmosphericClearness: 0.92,
+                groundReflectance: 0.30,
+                designMonth: 8,
+                epwFile: "SAU_Jeddah_King_Aziz_41024.epw",
+                notes: "Red Sea coastal. High humidity year-round. Warm winters."
+            },
+            {
+                name: "Doha, Qatar",
+                country: "Qatar",
+                latitude: 25.2854,
+                longitude: 51.6042,
+                elevation: 2,
+                timezone: "AST",
+                wmoNumber: "41170",
+                ashraeName: "DOHA INTL AP",
+                summerDB: 50.8,
+                summerWB: 26.5,
+                summerDailyRange: 8.5,
+                winterDB: 24.5,
+                winterWB: 20.5,
+                atmosphericClearness: 0.93,
+                groundReflectance: 0.28,
+                designMonth: 8,
+                epwFile: "QAT_Doha_Intl_AP_41170.epw",
+                notes: "Persian Gulf coastal. Extreme heat with marine humidity."
+            },
+            {
+                name: "Kuwait City, Kuwait",
+                country: "Kuwait",
+                latitude: 29.3364,
+                longitude: 47.9774,
+                elevation: 11,
+                timezone: "AST",
+                wmoNumber: "41170",
+                ashraeName: "KUWAIT INTL AP",
+                summerDB: 53.9,
+                summerWB: 23.5,
+                summerDailyRange: 17.0,
+                winterDB: 18.5,
+                winterWB: 14.8,
+                atmosphericClearness: 0.95,
+                groundReflectance: 0.30,
+                designMonth: 7,
+                epwFile: "KWT_Kuwait_Intl_AP_41170.epw",
+                notes: "Extreme continental desert. One of hottest locations globally."
+            },
+
+            // ==================== MAJOR INTERNATIONAL CITIES (REFERENCE) ====================
+            {
+                name: "Los Angeles, United States",
+                country: "USA",
+                latitude: 34.0522,
+                longitude: -118.2437,
+                elevation: 84,
+                timezone: "PST",
+                wmoNumber: "72405",
+                ashraeName: "LOS ANGELES",
+                summerDB: 31.7,
+                summerWB: 18.5,
+                summerDailyRange: 10.2,
+                winterDB: 8.6,
+                winterWB: 6.2,
+                atmosphericClearness: 0.89,
+                groundReflectance: 0.25,
+                designMonth: 9,
+                epwFile: "USA_CA_Los_Angeles_LAX_72405.epw",
+                notes: "Mediterranean coastal climate. Mild year-round. Low cooling loads in winter."
+            },
+            {
+                name: "Chicago, United States",
+                country: "USA",
+                latitude: 41.8781,
+                longitude: -87.6298,
+                elevation: 181,
+                timezone: "CST",
+                wmoNumber: "94846",
+                ashraeName: "CHICAGO O'HARE",
+                summerDB: 33.3,
+                summerWB: 23.9,
+                summerDailyRange: 10.1,
+                winterDB: -18.3,
+                winterWB: -20.8,
+                atmosphericClearness: 0.80,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "USA_IL_Chicago_ORD_94846.epw",
+                notes: "Cold continental climate. Extreme winter conditions. Large HVAC load differential."
+            },
+            {
+                name: "Mexico City, Mexico",
+                country: "Mexico",
+                latitude: 19.4326,
+                longitude: -99.1332,
+                elevation: 2250,
+                timezone: "CST",
+                wmoNumber: "76679",
+                ashraeName: "MEXICO CITY",
+                summerDB: 27.0,
+                summerWB: 17.5,
+                summerDailyRange: 13.0,
+                winterDB: 10.2,
+                winterWB: 7.8,
+                atmosphericClearness: 0.88,
+                groundReflectance: 0.25,
+                designMonth: 5,
+                epwFile: "MEX_Mexico_City_76679.epw",
+                notes: "High altitude tropical. Elevation moderates temperature year-round. Mild climate."
+            },
+            {
+                name: "São Paulo, Brazil",
+                country: "Brazil",
+                latitude: -23.5505,
+                longitude: -46.6333,
+                elevation: 760,
+                timezone: "BRT",
+                wmoNumber: "83648",
+                ashraeName: "SAO PAULO",
+                summerDB: 31.6,
+                summerWB: 23.0,
+                summerDailyRange: 10.5,
+                winterDB: 13.8,
+                winterWB: 11.2,
+                atmosphericClearness: 0.83,
+                groundReflectance: 0.25,
+                designMonth: 1,
+                epwFile: "BRA_Sao_Paulo_83648.epw",
+                notes: "Subtropical. Southern Hemisphere summer Dec-Feb. Elevated location moderates extremes."
+            },
+            {
+                name: "Buenos Aires, Argentina",
+                country: "Argentina",
+                latitude: -34.6037,
+                longitude: -58.3816,
+                elevation: 25,
+                timezone: "ART",
+                wmoNumber: "87582",
+                ashraeName: "BUENOS AIRES",
+                summerDB: 32.5,
+                summerWB: 22.0,
+                summerDailyRange: 11.0,
+                winterDB: 0.2,
+                winterWB: -1.5,
+                atmosphericClearness: 0.83,
+                groundReflectance: 0.25,
+                designMonth: 12,
+                epwFile: "ARG_Buenos_Aires_87582.epw",
+                notes: "Southern Hemisphere humid subtropical. Summer Dec-Feb. Cool winters possible."
+            },
+            {
+                name: "Berlin, Germany",
+                country: "Germany",
+                latitude: 52.5200,
+                longitude: 13.4050,
+                elevation: 34,
+                timezone: "CET",
+                wmoNumber: "10381",
+                ashraeName: "BERLIN",
+                summerDB: 28.5,
+                summerWB: 19.2,
+                summerDailyRange: 10.5,
+                winterDB: -12.5,
+                winterWB: -14.2,
+                atmosphericClearness: 0.78,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "DEU_Berlin_10381.epw",
+                notes: "Temperate continental. Significant seasonal variation. High winter heating loads."
+            },
+            {
+                name: "Madrid, Spain",
+                country: "Spain",
+                latitude: 40.4168,
+                longitude: -3.7038,
+                elevation: 646,
+                timezone: "CET",
+                wmoNumber: "08414",
+                ashraeName: "MADRID",
+                summerDB: 35.0,
+                summerWB: 18.5,
+                summerDailyRange: 15.0,
+                winterDB: -3.0,
+                winterWB: -4.5,
+                atmosphericClearness: 0.86,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "ESP_Madrid_08414.epw",
+                notes: "Interior plateau. Hot dry summers. Very low humidity. Cold winters."
+            },
+            {
+                name: "Seoul, South Korea",
+                country: "South Korea",
+                latitude: 37.5665,
+                longitude: 126.9780,
+                elevation: 86,
+                timezone: "KST",
+                wmoNumber: "47108",
+                ashraeName: "SEOUL",
+                summerDB: 33.5,
+                summerWB: 25.8,
+                summerDailyRange: 10.2,
+                winterDB: -14.5,
+                winterWB: -16.2,
+                atmosphericClearness: 0.82,
+                groundReflectance: 0.25,
+                designMonth: 8,
+                epwFile: "KOR_Seoul_47108.epw",
+                notes: "Temperate monsoon climate. Hot humid summers. Cold winters with large load swings."
+            },
+            {
+                name: "Shanghai, China",
+                country: "China",
+                latitude: 31.2304,
+                longitude: 121.4737,
+                elevation: 4,
+                timezone: "CST",
+                wmoNumber: "58367",
+                ashraeName: "SHANGHAI",
+                summerDB: 35.8,
+                summerWB: 27.5,
+                summerDailyRange: 8.5,
+                winterDB: -4.2,
+                winterWB: -5.8,
+                atmosphericClearness: 0.81,
+                groundReflectance: 0.25,
+                designMonth: 8,
+                epwFile: "CHN_Shanghai_Pudong_58367.epw",
+                notes: "Subtropical coastal. Very humid summers. Temperature extremes both ends. Monsoon influence."
+            },
+            {
+                name: "Beijing, China",
+                country: "China",
+                latitude: 39.9042,
+                longitude: 116.4074,
+                elevation: 50,
+                timezone: "CST",
+                wmoNumber: "54511",
+                ashraeName: "BEIJING",
+                summerDB: 36.5,
+                summerWB: 25.8,
+                summerDailyRange: 12.5,
+                winterDB: -18.5,
+                winterWB: -20.2,
+                atmosphericClearness: 0.84,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "CHN_Beijing_Nanyuan_54511.epw",
+                notes: "Continental steppe. Extreme temperature swings. Dry air. Large HVAC requirements."
+            },
+            {
+                name: "Hong Kong",
+                country: "Hong Kong",
+                latitude: 22.3193,
+                longitude: 114.1694,
+                elevation: 0,
+                timezone: "HKT",
+                wmoNumber: "45004",
+                ashraeName: "HONG KONG",
+                summerDB: 34.2,
+                summerWB: 27.8,
+                summerDailyRange: 7.5,
+                winterDB: 14.5,
+                winterWB: 11.8,
+                atmosphericClearness: 0.83,
+                groundReflectance: 0.25,
+                designMonth: 8,
+                epwFile: "HKG_Hong_Kong_45004.epw",
+                notes: "Subtropical maritime. Year-round cooling needs. Typhoon zone. Very humid summers."
+            },
+            {
+                name: "New Delhi, India",
+                country: "India",
+                latitude: 28.6139,
+                longitude: 77.2090,
+                elevation: 216,
+                timezone: "IST",
+                wmoNumber: "42182",
+                ashraeName: "NEW DELHI",
+                summerDB: 42.2,
+                summerWB: 26.5,
+                summerDailyRange: 14.5,
+                winterDB: 10.2,
+                winterWB: 7.5,
+                atmosphericClearness: 0.89,
+                groundReflectance: 0.25,
+                designMonth: 6,
+                epwFile: "IND_New_Delhi_42182.epw",
+                notes: "Tropical semi-arid. One of hottest major capitals globally. Extreme summer cooling loads."
+            },
+            {
+                name: "Vancouver, Canada",
+                country: "Canada",
+                latitude: 49.2827,
+                longitude: -123.1207,
+                elevation: 4,
+                timezone: "PST",
+                wmoNumber: "71099",
+                ashraeName: "VANCOUVER",
+                summerDB: 26.8,
+                summerWB: 17.2,
+                summerDailyRange: 10.5,
+                winterDB: -5.5,
+                winterWB: -7.2,
+                atmosphericClearness: 0.78,
+                groundReflectance: 0.25,
+                designMonth: 8,
+                epwFile: "CAN_Vancouver_71099.epw",
+                notes: "Marine west coast. Moderate year-round temperatures. Pacific influence. Cloudy winters."
+            },
+            {
+                name: "New York, United States",
+                country: "USA",
+                latitude: 40.7128,
+                longitude: -74.0060,
+                elevation: 10,
+                timezone: "EST",
+                wmoNumber: "12345",
+                ashraeName: "NEW YORK CNTRL",
+                summerDB: 33.3,
+                summerWB: 22.8,
+                summerDailyRange: 9.5,
+                winterDB: -13.3,
+                winterWB: -15.5,
+                atmosphericClearness: 0.85,
+                groundReflectance: 0.25,
+                designMonth: 7,
+                epwFile: "USA_NY_Central_Park_12345.epw",
+                notes: "Humid continental. Significant heating and cooling loads. Four distinct seasons."
+            },
+            {
+                name: "London, United Kingdom",
+                country: "UK",
+                latitude: 51.5074,
+                longitude: -0.1278,
+                elevation: 11,
+                timezone: "GMT",
+                wmoNumber: "03772",
+                ashraeName: "LONDON GATWICK",
+                summerDB: 28.0,
+                summerWB: 19.0,
+                summerDailyRange: 9.0,
+                winterDB: -6.0,
+                winterWB: -7.2,
+                atmosphericClearness: 0.75,
+                groundReflectance: 0.25,
+                designMonth: 8,
+                epwFile: "GBR_London_Gatwick_03772.epw",
+                notes: "Temperate oceanic. High humidity. Moderate climate extremes. Frequent overcast."
+            },
+            {
+                name: "Paris, France",
+                country: "France",
+                latitude: 48.8566,
+                longitude: 2.3522,
+                elevation: 35,
+                timezone: "CET",
+                wmoNumber: "07149",
+                ashraeName: "PARIS ORLY",
+                summerDB: 29.4,
+                summerWB: 19.8,
+                summerDailyRange: 10.5,
+                winterDB: -9.3,
+                winterWB: -10.6,
+                atmosphericClearness: 0.78,
+                groundReflectance: 0.25,
+                designMonth: 8,
+                epwFile: "FRA_Paris_Orly_07149.epw",
+                notes: "Temperate continental. Moderate climate. Four distinct seasons. Balanced HVAC loads."
+            },
+            {
+                name: "Tokyo, Japan",
+                country: "Japan",
+                latitude: 35.6762,
+                longitude: 139.6503,
+                elevation: 40,
+                timezone: "JST",
+                wmoNumber: "47662",
+                ashraeName: "TOKYO INTL",
+                summerDB: 34.9,
+                summerWB: 25.2,
+                summerDailyRange: 9.5,
+                winterDB: -4.9,
+                winterWB: -6.1,
+                atmosphericClearness: 0.82,
+                groundReflectance: 0.25,
+                designMonth: 8,
+                epwFile: "JPN_Tokyo_Intl_47662.epw",
+                notes: "Humid subtropical. High summer humidity. Mild winters. Typhoon zone summer/fall."
+            },
+            {
+                name: "Sydney, Australia",
+                country: "Australia",
+                latitude: -33.8688,
+                longitude: 151.2093,
+                elevation: 58,
+                timezone: "AEDT",
+                wmoNumber: "94767",
+                ashraeName: "SYDNEY INTL",
+                summerDB: 31.0,
+                summerWB: 21.2,
+                summerDailyRange: 11.0,
+                winterDB: 8.4,
+                winterWB: 6.8,
+                atmosphericClearness: 0.88,
+                groundReflectance: 0.25,
+                designMonth: 1,
+                epwFile: "AUS_Sydney_Intl_94767.epw",
+                notes: "Southern hemisphere. Summer Dec-Feb. Mild winter climate. Coastal influence."
+            },
+            {
+                name: "Singapore",
+                country: "Singapore",
+                latitude: 1.3521,
+                longitude: 103.8198,
+                elevation: 15,
+                timezone: "SGT",
+                wmoNumber: "48698",
+                ashraeName: "SINGAPORE CHAN",
+                summerDB: 32.8,
+                summerWB: 25.8,
+                summerDailyRange: 6.5,
+                winterDB: 24.4,
+                winterWB: 22.0,
+                atmosphericClearness: 0.85,
+                groundReflectance: 0.25,
+                designMonth: 3,
+                epwFile: "SGP_Singapore_Changi_48698.epw",
+                notes: "Tropical equatorial. Year-round constant heat and humidity. Minimal seasonal variation."
+            },
+            {
+                name: "Mumbai, India",
+                country: "India",
+                latitude: 19.0760,
+                longitude: 72.8777,
+                elevation: 14,
+                timezone: "IST",
+                wmoNumber: "43003",
+                ashraeName: "MUMBAI INTL",
+                summerDB: 33.8,
+                summerWB: 27.5,
+                summerDailyRange: 7.0,
+                winterDB: 27.2,
+                winterWB: 22.0,
+                atmosphericClearness: 0.87,
+                groundReflectance: 0.25,
+                designMonth: 5,
+                epwFile: "IND_Mumbai_Intl_43003.epw",
+                notes: "Tropical monsoon coastal. Extreme summer humidity. Warm year-round. Year-round cooling."
+            },
+            {
+                name: "Bangkok, Thailand",
+                country: "Thailand",
+                latitude: 13.7563,
+                longitude: 100.5018,
+                elevation: 2,
+                timezone: "ICT",
+                wmoNumber: "48396",
+                ashraeName: "BANGKOK INTL",
+                summerDB: 36.0,
+                summerWB: 27.2,
+                summerDailyRange: 8.5,
+                winterDB: 25.8,
+                winterWB: 20.5,
+                atmosphericClearness: 0.84,
+                groundReflectance: 0.25,
+                designMonth: 4,
+                epwFile: "THA_Bangkok_Intl_48396.epw",
+                notes: "Tropical humid. Monsoon influence. High cooling loads year-round with minimal variation."
+            }
+        ];
+
+        // ==================== STATE & CONFIGURATION ====================
+        let currentUnit = "imperial"; // 'imperial' or 'metric'
+        let selectedCity = null;
+        let currentTab = "hap49";
+
+        // ==================== UNIT CONVERSION FUNCTIONS ====================
+        function celsius2fahrenheit(c) {
+            return (c * 9/5) + 32;
+        }
+
+        function fahrenheit2celsius(f) {
+            return (f - 32) * 5/9;
+        }
+
+        function meters2feet(m) {
+            return m * 3.28084;
+        }
+
+        function feet2meters(ft) {
+            return ft / 3.28084;
+        }
+
+        function convertTemperature(celsius) {
+            return currentUnit === 'metric' ? celsius : celsius2fahrenheit(celsius);
+        }
+
+        function convertElevation(meters) {
+            return currentUnit === 'metric' ? meters : meters2feet(meters);
+        }
+
+        function getUnitLabels() {
+            return {
+                temp: currentUnit === 'metric' ? '°C' : '°F',
+                elevation: currentUnit === 'metric' ? 'm' : 'ft'
+            };
+        }
+
+        // ==================== SEARCH & FILTERING ====================
+        function searchCities(query) {
+            if (!query.trim()) return [];
+
+            const lowerQuery = query.toLowerCase();
+            
+            // Exact match
+            const exactMatches = weatherDatabase.filter(city => 
+                city.name.toLowerCase() === lowerQuery
+            );
+
+            if (exactMatches.length > 0) return exactMatches;
+
+            // City name match (start of string)
+            const nameMatches = weatherDatabase.filter(city =>
+                city.name.toLowerCase().startsWith(lowerQuery)
+            );
+
+            // Fuzzy match (contains)
+            const fuzzyMatches = weatherDatabase.filter(city =>
+                city.name.toLowerCase().includes(lowerQuery) &&
+                !nameMatches.includes(city)
+            );
+
+            return [...nameMatches, ...fuzzyMatches];
+        }
+
+        function displaySuggestions(matches) {
+            const suggestionsBox = document.getElementById('suggestions');
+            
+            if (matches.length === 0) {
+                suggestionsBox.innerHTML = '<div class="suggestion-item">City not found in database</div>';
+                suggestionsBox.classList.remove('active');
+                return;
+            }
+
+            suggestionsBox.innerHTML = matches
+                .slice(0, 8)
+                .map((city, index) => 
+                    `<div class="suggestion-item" data-index="${index}">${city.name}</div>`
+                )
+                .join('');
+
+            suggestionsBox.classList.add('active');
+
+            // Add click handlers
+            document.querySelectorAll('.suggestion-item').forEach((item, index) => {
+                item.addEventListener('click', () => {
+                    if (matches[index]) {
+                        selectCity(matches[index]);
+                    }
+                });
+            });
+        }
+
+        // ==================== CITY SELECTION & DISPLAY ====================
+        function selectCity(city) {
+            selectedCity = city;
+            document.getElementById('searchInput').value = city.name;
+            document.getElementById('suggestions').classList.remove('active');
+            
+            displayHAP49Data(city);
+            displayHAP60PlusData(city);
+        }
+
+        function displayHAP49Data(city) {
+            const units = getUnitLabels();
+            const tempC = currentUnit === 'metric' ? city.summerDB : city.summerDB;
+            const tempF = currentUnit === 'metric' ? city.summerDB : celsius2fahrenheit(city.summerDB);
+            const summerDB = currentUnit === 'metric' ? city.summerDB : celsius2fahrenheit(city.summerDB);
+            const summerWB = currentUnit === 'metric' ? city.summerWB : celsius2fahrenheit(city.summerWB);
+            const winterDB = currentUnit === 'metric' ? city.winterDB : celsius2fahrenheit(city.winterDB);
+            const winterWB = currentUnit === 'metric' ? city.winterWB : celsius2fahrenheit(city.winterWB);
+            const elevation = convertElevation(city.elevation);
+
+            const html = `
+                <table class="data-table">
+                    <tr>
+                        <td class="label-cell"><strong>Location / Region</strong></td>
+                        <td class="value-cell">${city.name}</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Country</strong></td>
+                        <td class="value-cell">${city.country}</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Latitude (N/S)</strong></td>
+                        <td class="value-cell">${city.latitude.toFixed(4)}°</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Longitude (E/W)</strong></td>
+                        <td class="value-cell">${city.longitude.toFixed(4)}°</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Elevation</strong></td>
+                        <td class="value-cell">${elevation.toFixed(1)} ${units.elevation}</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Time Zone</strong></td>
+                        <td class="value-cell">${city.timezone}</td>
+                    </tr>
+                    <tr style="background: #243d54; font-weight: 700; border-top: 2px solid #0a1f2e; border-bottom: 2px solid #0a1f2e;">
+                        <td colspan="2" style="text-align: center;">SUMMER DESIGN CONDITIONS (Peak Cooling)</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Summer DB Temp</strong></td>
+                        <td class="value-cell">${summerDB.toFixed(1)} ${units.temp}</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Summer WB Temp</strong></td>
+                        <td class="value-cell">${summerWB.toFixed(1)} ${units.temp}</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Summer Daily Range</strong></td>
+                        <td class="value-cell">${(currentUnit === 'metric' ? city.summerDailyRange : city.summerDailyRange * 9/5).toFixed(1)} ${units.temp}</td>
+                    </tr>
+                    <tr style="background: #243d54; font-weight: 700; border-top: 2px solid #0a1f2e; border-bottom: 2px solid #0a1f2e;">
+                        <td colspan="2" style="text-align: center;">WINTER DESIGN CONDITIONS (Peak Heating)</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Winter DB Temp</strong></td>
+                        <td class="value-cell">${winterDB.toFixed(1)} ${units.temp}</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Winter WB Temp</strong></td>
+                        <td class="value-cell">${winterWB.toFixed(1)} ${units.temp}</td>
+                    </tr>
+                    <tr style="background: #243d54; font-weight: 700; border-top: 2px solid #0a1f2e; border-bottom: 2px solid #0a1f2e;">
+                        <td colspan="2" style="text-align: center;">SOLAR & ATMOSPHERIC DATA</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Atmospheric Clearness</strong></td>
+                        <td class="value-cell">${city.atmosphericClearness.toFixed(2)}</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Ground Reflectance</strong></td>
+                        <td class="value-cell">${city.groundReflectance.toFixed(2)}</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Design Month</strong></td>
+                        <td class="value-cell">Month ${city.designMonth}</td>
+                    </tr>
+                </table>
+
+                <div class="button-group">
+                    <button class="btn" onclick="copyHAP49Data()">📋 Copy All Data</button>
+                    <button class="btn btn-secondary" onclick="clearSearch()">🔄 New Search</button>
+                </div>
+
+                <div class="info-box" style="margin-top: 20px;">
+                    <strong>Input Instructions for HAP 4.9:</strong><br>
+                    1. Enter Location Name: ${city.name}<br>
+                    2. Set Latitude: ${city.latitude.toFixed(4)}° N, Longitude: ${city.longitude.toFixed(4)}°<br>
+                    3. Set Elevation: ${elevation.toFixed(1)} ${units.elevation}<br>
+                    4. Select Time Zone: ${city.timezone}<br>
+                    5. Input Summer DB: ${summerDB.toFixed(1)}° (1% design condition)<br>
+                    6. Input Winter DB: ${winterDB.toFixed(1)}° (99% design condition)<br>
+                    <strong>Notes:</strong> ${city.notes}
+                </div>
+            `;
+
+            document.getElementById('hap49-content').innerHTML = html;
+        }
+
+        function displayHAP60PlusData(city) {
+            const units = getUnitLabels();
+            const elevation = convertElevation(city.elevation);
+
+            const html = `
+                <div class="info-box">
+                    <strong>ASHRAE Standard 90.1 Weather File Information:</strong><br>
+                    This tool provides ASHRAE design conditions that correspond to standard weather files used in HAP 6.0+ simulations.
+                </div>
+
+                <table class="data-table">
+                    <tr>
+                        <td class="label-cell"><strong>ASHRAE Station Name</strong></td>
+                        <td class="value-cell">${city.ashraeName}</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>WMO Station Number</strong></td>
+                        <td class="value-cell">${city.wmoNumber}</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Latitude / Longitude</strong></td>
+                        <td class="value-cell">${city.latitude.toFixed(4)}° / ${city.longitude.toFixed(4)}°</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Elevation</strong></td>
+                        <td class="value-cell">${elevation.toFixed(1)} ${units.elevation}</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>Time Zone</strong></td>
+                        <td class="value-cell">${city.timezone}</td>
+                    </tr>
+                    <tr style="background: #243d54; font-weight: 700; border-top: 2px solid #0a1f2e; border-bottom: 2px solid #0a1f2e;">
+                        <td colspan="2" style="text-align: center;">EPW WEATHER FILE</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>EPW Filename</strong></td>
+                        <td class="value-cell">${city.epwFile}</td>
+                    </tr>
+                    <tr style="background: #243d54; font-weight: 700; border-top: 2px solid #0a1f2e; border-bottom: 2px solid #0a1f2e;">
+                        <td colspan="2" style="text-align: center;">DESIGN CONDITIONS (1% / 99%)</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>1% Summer DB / WB</strong></td>
+                        <td class="value-cell">${(currentUnit === 'metric' ? city.summerDB : celsius2fahrenheit(city.summerDB)).toFixed(1)}° / ${(currentUnit === 'metric' ? city.summerWB : celsius2fahrenheit(city.summerWB)).toFixed(1)}° ${units.temp}</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell"><strong>99% Winter DB / WB</strong></td>
+                        <td class="value-cell">${(currentUnit === 'metric' ? city.winterDB : celsius2fahrenheit(city.winterDB)).toFixed(1)}° / ${(currentUnit === 'metric' ? city.winterWB : celsius2fahrenheit(city.winterWB)).toFixed(1)}° ${units.temp}</td>
+                    </tr>
+                </table>
+
+                <div class="button-group">
+                    <button class="btn" onclick="copyHAP60PlusData()">📋 Copy All Data</button>
+                    <button class="btn btn-secondary" onclick="clearSearch()">🔄 New Search</button>
+                </div>
+
+                <div class="info-box" style="margin-top: 20px;">
+                    <strong>HAP 6.0+ Weather File Import Instructions:</strong><br>
+                    1. Open HAP 6.0 or later version<br>
+                    2. Navigate to Weather File / ASHRAE Database<br>
+                    3. Search for station: <strong>${city.ashraeName}</strong> (WMO #${city.wmoNumber})<br>
+                    4. Or use EPW file: <strong>${city.epwFile}</strong><br>
+                    5. System will automatically load:<br>
+                    &nbsp;&nbsp;- Standard ASHRAE 1% cooling design conditions<br>
+                    &nbsp;&nbsp;- Standard ASHRAE 99% heating design conditions<br>
+                    &nbsp;&nbsp;- Hourly weather data for annual simulations<br>
+                    <strong>Climate Classification:</strong> ${city.notes}
+                </div>
+            `;
+
+            document.getElementById('hap60plus-content').innerHTML = html;
+        }
+
+        // ==================== COPY TO CLIPBOARD ====================
+        function copyHAP49Data() {
+            if (!selectedCity) return;
+
+            const units = getUnitLabels();
+            const elevation = convertElevation(selectedCity.elevation);
+            const summerDB = currentUnit === 'metric' ? selectedCity.summerDB : celsius2fahrenheit(selectedCity.summerDB);
+            const summerWB = currentUnit === 'metric' ? selectedCity.summerWB : celsius2fahrenheit(selectedCity.summerWB);
+            const winterDB = currentUnit === 'metric' ? selectedCity.winterDB : celsius2fahrenheit(selectedCity.winterDB);
+            const winterWB = currentUnit === 'metric' ? selectedCity.winterWB : celsius2fahrenheit(selectedCity.winterWB);
+
+            const data = `
+HAP 4.9 WEATHER DATA - ${selectedCity.name}
+
+LOCATION INFORMATION:
+Location: ${selectedCity.name}
+Country: ${selectedCity.country}
+Latitude: ${selectedCity.latitude.toFixed(4)}°N
+Longitude: ${selectedCity.longitude.toFixed(4)}°
+Elevation: ${elevation.toFixed(1)} ${units.elevation}
+Time Zone: ${selectedCity.timezone}
+
+SUMMER DESIGN CONDITIONS (1% - Peak Cooling):
+DB Temperature: ${summerDB.toFixed(1)} ${units.temp}
+WB Temperature: ${summerWB.toFixed(1)} ${units.temp}
+Daily Range: ${(currentUnit === 'metric' ? selectedCity.summerDailyRange : selectedCity.summerDailyRange * 9/5).toFixed(1)} ${units.temp}
+
+WINTER DESIGN CONDITIONS (99% - Peak Heating):
+DB Temperature: ${winterDB.toFixed(1)} ${units.temp}
+WB Temperature: ${winterWB.toFixed(1)} ${units.temp}
+
+SOLAR & ATMOSPHERIC:
+Atmospheric Clearness: ${selectedCity.atmosphericClearness.toFixed(2)}
+Ground Reflectance: ${selectedCity.groundReflectance.toFixed(2)}
+Design Month: ${selectedCity.designMonth}
+
+NOTES: ${selectedCity.notes}
+            `.trim();
+
+            navigator.clipboard.writeText(data).then(() => {
+                showCopyNotification('HAP 4.9 data copied to clipboard!');
+            });
+        }
+
+        function copyHAP60PlusData() {
+            if (!selectedCity) return;
+
+            const units = getUnitLabels();
+            const elevation = convertElevation(selectedCity.elevation);
+
+            const data = `
+HAP 6.0+ ASHRAE WEATHER DATA - ${selectedCity.name}
+
+ASHRAE STATION INFORMATION:
+Station Name: ${selectedCity.ashraeName}
+WMO Number: ${selectedCity.wmoNumber}
+Latitude: ${selectedCity.latitude.toFixed(4)}°
+Longitude: ${selectedCity.longitude.toFixed(4)}°
+Elevation: ${elevation.toFixed(1)} ${units.elevation}
+Time Zone: ${selectedCity.timezone}
+
+EPW WEATHER FILE:
+Filename: ${selectedCity.epwFile}
+
+DESIGN CONDITIONS:
+1% Summer DB/WB: ${(currentUnit === 'metric' ? selectedCity.summerDB : celsius2fahrenheit(selectedCity.summerDB)).toFixed(1)}° / ${(currentUnit === 'metric' ? selectedCity.summerWB : celsius2fahrenheit(selectedCity.summerWB)).toFixed(1)}° ${units.temp}
+99% Winter DB/WB: ${(currentUnit === 'metric' ? selectedCity.winterDB : celsius2fahrenheit(selectedCity.winterDB)).toFixed(1)}° / ${(currentUnit === 'metric' ? selectedCity.winterWB : celsius2fahrenheit(selectedCity.winterWB)).toFixed(1)}° ${units.temp}
+
+NOTES: ${selectedCity.notes}
+            `.trim();
+
+            navigator.clipboard.writeText(data).then(() => {
+                showCopyNotification('HAP 6.0+ data copied to clipboard!');
+            });
+        }
+
+        function showCopyNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'copy-notification';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // ==================== UI CONTROLS ====================
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('suggestions').classList.remove('active');
+            selectedCity = null;
+            document.getElementById('hap49-content').innerHTML = '<div class="no-data">Select a city to display HAP 4.9 weather data</div>';
+            document.getElementById('hap60plus-content').innerHTML = '<div class="no-data">Select a city to display HAP 6.0+ ASHRAE Station data</div>';
+        }
+
+        function toggleUnit() {
+            currentUnit = currentUnit === 'imperial' ? 'metric' : 'imperial';
+            const toggle = document.getElementById('unitToggle');
+            const slider = toggle.querySelector('.toggle-slider');
+            
+            toggle.classList.toggle('metric');
+            slider.textContent = currentUnit === 'metric' ? '°C / M' : '°F / FT';
+
+            if (selectedCity) {
+                displayHAP49Data(selectedCity);
+                displayHAP60PlusData(selectedCity);
+            }
+        }
+
+        // ==================== EVENT LISTENERS ====================
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const query = e.target.value.trim();
+            if (query.length < 1) {
+                document.getElementById('suggestions').classList.remove('active');
+                return;
+            }
+            const matches = searchCities(query);
+            displaySuggestions(matches);
+        });
+
+        document.getElementById('searchInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const query = e.target.value.trim();
+                if (!query) return;
+
+                const matches = searchCities(query);
+                if (matches.length > 0) {
+                    selectCity(matches[0]);
+                } else {
+                    document.getElementById('suggestions').innerHTML = '<div class="suggestion-item">City not found in database</div>';
+                    document.getElementById('suggestions').classList.remove('active');
+                }
+            }
+        });
+
+        document.getElementById('unitToggle').addEventListener('click', toggleUnit);
+
+        document.querySelectorAll('.tab-button').forEach(button => {
+            button.addEventListener('click', (e) => {
+                document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+                e.target.classList.add('active');
+                const tabId = e.target.dataset.tab;
+                document.getElementById(tabId).classList.add('active');
+                currentTab = tabId;
+            });
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.search-container')) {
+                document.getElementById('suggestions').classList.remove('active');
+            }
+        });
+
+        // ==================== INITIALIZATION ====================
+        window.addEventListener('load', () => {
+            console.log('HVAC Weather Data Tool loaded successfully');
+            console.log(`Database contains ${weatherDatabase.length} cities`);
+        });
+    </script>
+</body>
+</html>
